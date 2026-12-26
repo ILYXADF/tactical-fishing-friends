@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactical Fishing Friends — Co-op Fishing & Boss Combat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/client/styles.css" />
+</head>
+<body>
+  <!-- LOBBY OVERLAY -->
+  <div id="lobby-overlay" class="overlay">
+    <div class="lobby-card">
+      <div class="lobby-badge">CO-OP MULTIPLAYER</div>
+      <h1 class="lobby-title">TACTICAL FISHING <span>FRIENDS</span></h1>
+      <p class="lobby-subtitle">Cast your line across 5 perilous islands, complete NPC quests, upgrade your rods &amp; arsenal, and team up to hunt colossal Fish Bosses.</p>
+
+      <form id="join-form" class="lobby-form">
+        <div class="form-row">
+          <label for="player-name">Angler Callsign</label>
+          <input id="player-name" type="text" maxlength="18" placeholder="Captain Hook" required />
+        </div>
+        <div class="form-row">
+          <label for="room-code">Lobby / Room Code</label>
+          <div class="room-input-group">
+            <input id="room-code" type="text" maxlength="16" placeholder="COVE-1" value="COVE-1" required />
+            <button type="button" id="random-room-btn" class="btn btn-secondary" title="Generate new room code">New Room</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Squad Color</label>
+          <div id="color-picker" class="color-picker"></div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">DEPLOY TO STARTER COVE</button>
+      </form>
+
+      <div class="lobby-controls-preview">
+        <div><span>WASD</span> Move</div>
+        <div><span>SPACE</span> Tactical Dash</div>
+        <div><span>1 / 2 / Q</span> Rod &harr; Gun</div>
+        <div><span>L-CLICK</span> Cast / Reel / Shoot</div>
+        <div><span>R-CLICK</span> Quick Fire</div>
+        <div><span>E</span> Talk / Shop</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME CANVAS -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- IN-GAME HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- TOP BAR -->
+    <div class="hud-top">
+      <div class="hud-left-cluster">
+        <div class="panel island-banner">
+          <div class="island-tier" id="hud-island-tier">ISLAND 1 / 5</div>
+          <div class="island-name" id="hud-island-name">Starter Cove</div>
+        </div>
+        <div class="panel stats-pill">
+          <div class="gold-display"><span class="coin-dot"></span><span id="hud-gold">0</span>g</div>
+          <div class="hp-bar-wrap">
+            <div class="hp-bar-fill" id="hud-hp-fill"></div>
+            <span class="hp-text" id="hud-hp-text">100 / 100 HP</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOSS HEALTH BAR (CENTER) -->
+      <div id="boss-hud" class="boss-hud hidden">
+        <div class="boss-hud-header">
+          <span class="boss-skull">&#9760;</span>
+          <span id="boss-name">GIANT SNAPPING BASS</span>
+          <span id="boss-status-badge" class="boss-status hidden">HOOKED +50% DMG</span>
+        </div>
+        <div class="boss-hp-track">
+          <div id="boss-hp-fill" class="boss-hp-fill"></div>
+          <span id="boss-hp-text" class="boss-hp-text">900 / 900</span>
+        </div>
+      </div>
+
+      <!-- TOP RIGHT ACTIONS -->
+      <div class="hud-right-cluster">
+        <div class="room-pill" id="hud-room-pill" title="Click to copy invite link">
+          ROOM: <strong id="hud-room-code">COVE-1</strong>
+          <span class="copy-tag">COPY</span>
+        </div>
+        <button class="hud-btn" id="btn-inventory" title="Inventory (I)"><span>Bag</span><kbd>I</kbd></button>
+        <button class="hud-btn" id="btn-shop" title="Island Shop (B)"><span>Shop</span><kbd>B</kbd></button>
+        <button class="hud-btn" id="btn-quests" title="Quest Log (J)"><span>Quests</span><kbd>J</kbd></button>
+        <button class="hud-btn" id="btn-map" title="Island Travel Map (M)"><span>Map</span><kbd>M</kbd></button>
+        <button class="hud-btn icon-only" id="btn-mute" title="Toggle Sound">&#128266;</button>
+      </div>
+    </div>
+
+    <!-- ACTIVE QUEST TRACKER (LEFT) -->
+    <div class="panel quest-tracker" id="quest-tracker">
+      <div class="tracker-header">ACTIVE QUEST</div>
+      <div id="tracker-body" class="tracker-body">Talk to Captain Barnaby on the shore!</div>
+    </div>
+
+    <!-- PARTY LIST + CHAT (RIGHT) -->
+    <div class="hud-side-right">
+      <div class="panel squad-panel">
+        <div class="tracker-header">SQUAD (<span id="squad-count">1</span>)</div>
+        <div id="squad-list" class="squad-list"></div>
+      </div>
+      <div class="panel feed-panel">
+        <div id="event-feed" class="event-feed"></div>
+        <form id="chat-form" class="chat-form">
+          <input id="chat-input" type="text" maxlength="100" placeholder="Press Enter to chat..." />
+        </form>
+      </div>
+    </div>
+
+    <!-- INTERACT PROMPT -->
+    <div id="interact-prompt" class="interact-prompt hidden">
+      Press <kbd>E</kbd> to interact
+    </div>
+
+    <!-- FISHING TENSION & ACTION BAR (BOTTOM CENTER) -->
+    <div id="fishing-hud" class="fishing-hud hidden">
+      <div class="fishing-status" id="fishing-status-text">REELING IN...</div>
+      <div class="fishing-bars">
+        <div class="bar-group">
+          <label>PROGRESS</label>
+          <div class="meter-track"><div id="reel-progress-fill" class="meter-fill progress"></div></div>
+        </div>
+        <div class="bar-group">
+          <label>LINE TENSION</label>
+          <div class="meter-track"><div id="reel-tension-fill" class="meter-fill tension"></div></div>
+        </div>
+      </div>
+      <div class="fishing-tip">Hold <strong>Left-Click</strong> to reel &bull; Release when tension turns red!</div>
+    </div>
+
+    <!-- BOTTOM LOADOUT BAR -->
+    <div class="hud-bottom">
+      <div class="loadout-slot active" id="slot-rod">
+        <kbd>1</kbd>
+        <div class="slot-info">
+          <div class="slot-label">FISHING ROD</div>
+          <div class="slot-name" id="hud-rod-name">Bamboo Rod</div>
+          <div class="slot-sub" id="hud-lure-name">Lure: Basic Bait</div>
+        </div>
+      </div>
+      <div class="loadout-slot" id="slot-weapon">
+        <kbd>2</kbd>
+        <div class="slot-info">
+          <div class="slot-label">FIREARM</div>
+          <div class="slot-name" id="hud-weapon-name">Glock 18</div>
+          <div class="slot-sub" id="hud-ammo-text">15 / 15 &bull; [R] Reload</div>
+        </div>
+      </div>
+      <div class="quick-sell-box">
+        <button id="btn-quick-fish-hint" class="btn btn-secondary btn-sm">Fish Bag: <span id="hud-fish-count">0</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal-window" id="modal-window">
+      <div class="modal-header">
+        <h2 id="modal-title">Modal</h2>
+        <button id="modal-close" class="modal-close">&times;</button>
+      </div>
+      <div id="modal-content" class="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="/client/main.js"></script>
+</body>
+</html>
