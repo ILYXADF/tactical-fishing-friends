@@ -59,6 +59,19 @@ npm start
 
 The Express server automatically serves the built `dist/` bundle on `http://localhost:3001` (or `process.env.PORT`).
 
+### Roblox Studio & Rojo Edition
+This repository also includes a full 3D **Roblox Studio (Luau + Rojo)** version in `roblox/src/` with `default.project.json`, `aftman.toml`, and `rokit.toml` configured for Rojo `7.8.1`:
+
+```bash
+# Start live Rojo sync server on localhost:34872 (or use the Rojo extension in VS Code)
+rojo serve
+
+# Or build a standalone Roblox place file
+rojo build -o tactical-fishing-friends.rbxl
+```
+
+Then open Roblox Studio, click the **Rojo** plugin → **Connect** (`localhost:34872`), and press **Play**!
+
 ---
 
 ## Controls
